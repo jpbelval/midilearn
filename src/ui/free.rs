@@ -15,7 +15,11 @@ pub struct Free {
     instrument: gtk::DropDown,
     tone: gtk::Scale,
     attack: gtk::Scale,
+    decay: gtk::Scale,
+    sustain: gtk::Scale,
     release: gtk::Scale,
+    envelope: gtk::DrawingArea,
+    envelope_panel: gtk::Box,
     down: gtk::Button,
     up: gtk::Button,
     stop: gtk::Button,
@@ -101,15 +105,36 @@ impl Free {
         synth_heading.append(&instrument);
         panel.append(&synth_heading);
 
-        let sliders = row(24);
+        let envelope_panel = column(5);
+        envelope_panel.append(&label("Sound envelope · Level over time", "field-name"));
+        let envelope = gtk::DrawingArea::builder()
+            .content_height(108)
+            .accessible_role(gtk::AccessibleRole::Img)
+            .build();
+        envelope.update_property(&[
+            gtk::accessible::Property::Label("Sound envelope preview"),
+            gtk::accessible::Property::Description(
+                "An example note that rises during attack, falls during decay, holds at the sustain level, and fades after note off.",
+            ),
+        ]);
+        envelope_panel.append(&envelope);
+        panel.append(&envelope_panel);
+
+        let sliders = row(12);
         sliders.set_homogeneous(true);
         let (tone_box, tone) = slider("Brightness", 0.0, 100.0, f64::from(patch.tone), "%");
         let (attack_box, attack) = slider("Attack", 2.0, 350.0, f64::from(patch.attack), " ms");
+        let (decay_box, decay) = slider("Decay", 5.0, 1500.0, f64::from(patch.decay), " ms");
+        let (sustain_box, sustain) = slider("Sustain", 0.0, 100.0, f64::from(patch.sustain), "%");
         let (release_box, release) =
             slider("Release", 30.0, 1500.0, f64::from(patch.release), " ms");
-        sliders.append(&tone_box);
-        sliders.append(&attack_box);
-        sliders.append(&release_box);
+        attack.set_tooltip_text(Some("Time to reach full level"));
+        decay.set_tooltip_text(Some("Time to fall from full level to sustain"));
+        sustain.set_tooltip_text(Some("Level held after decay until the note is released"));
+        release.set_tooltip_text(Some("Time for the note to fade after release"));
+        for slider in [tone_box, attack_box, decay_box, sustain_box, release_box] {
+            sliders.append(&slider);
+        }
         panel.append(&sliders);
         root.append(&panel);
 
@@ -119,7 +144,11 @@ impl Free {
             instrument,
             tone,
             attack,
+            decay,
+            sustain,
             release,
+            envelope,
+            envelope_panel,
             down,
             up,
             stop,
@@ -135,12 +164,14 @@ impl Free {
 
     fn set_instrument_hint(&self, instrument: Instrument) {
         let synth = instrument != Instrument::Grand;
-        self.attack.set_sensitive(synth);
-        self.release.set_sensitive(synth);
+        for control in [&self.attack, &self.decay, &self.sustain, &self.release] {
+            control.set_sensitive(synth);
+        }
+        self.envelope_panel.set_visible(synth);
         self.synth_hint.set_label(if synth {
-            "Shape the brightness and how the sound begins and ends."
+            "Shape the brightness and how a note changes as you press, hold, and release a key."
         } else {
-            "A sampled grand piano. Choose a wave to adjust attack and release."
+            "A sampled grand piano. Choose a wave to view and adjust its sound envelope."
         });
     }
 
@@ -171,6 +202,8 @@ impl Free {
                 (|p: &mut Patch, v: u16| p.tone = v as u8) as fn(&mut Patch, u16),
             ),
             (&self.attack, |p: &mut Patch, v: u16| p.attack = v),
+            (&self.decay, |p: &mut Patch, v: u16| p.decay = v),
+            (&self.sustain, |p: &mut Patch, v: u16| p.sustain = v as u8),
             (&self.release, |p: &mut Patch, v: u16| p.release = v),
         ] {
             let weak = Rc::downgrade(ui);
@@ -180,6 +213,17 @@ impl Free {
                 }
             });
         }
+        let weak = Rc::downgrade(ui);
+        self.envelope.set_draw_func(move |_, cr, w, h| {
+            if let Some(ui) = weak.upgrade() {
+                draw::envelope(
+                    cr,
+                    f64::from(w),
+                    f64::from(h),
+                    ui.state.borrow().saved.synth,
+                );
+            }
+        });
         let weak = Rc::downgrade(ui);
         self.keyboard.set_draw_func(move |_, cr, w, h| {
             let Some(ui) = weak.upgrade() else {
@@ -234,6 +278,7 @@ fn set_patch(ui: &Ui, change: impl FnOnce(&mut Patch)) {
     change(&mut state.saved.synth);
     state.dirty = Some(std::time::Instant::now());
     ui.audio.send(Play::Patch(state.saved.synth));
+    ui.free.envelope.queue_draw();
 }
 
 pub fn slider(

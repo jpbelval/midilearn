@@ -49,6 +49,8 @@ pub struct Patch {
     pub instrument: Instrument,
     pub tone: u8,
     pub attack: u16,
+    pub decay: u16,
+    pub sustain: u8,
     pub release: u16,
 }
 
@@ -58,6 +60,8 @@ impl Default for Patch {
             instrument: Instrument::Grand,
             tone: 100,
             attack: 12,
+            decay: 180,
+            sustain: 75,
             release: 230,
         }
     }
@@ -67,8 +71,19 @@ impl Patch {
     pub fn normalize(&mut self) {
         self.tone = self.tone.min(100);
         self.attack = self.attack.clamp(2, 350);
+        self.decay = self.decay.clamp(5, 1500);
+        self.sustain = self.sustain.min(100);
         self.release = self.release.clamp(30, 1500);
     }
+
+    pub fn sustain_level(self) -> f64 {
+        f64::from(self.sustain) / 100.0
+    }
+}
+
+// Release drops to 0.1% of its starting level in the selected time.
+pub fn release_level(fraction: f64) -> f64 {
+    (-3.0 * std::f64::consts::LN_10 * fraction).exp()
 }
 
 #[derive(Clone, Copy)]
@@ -326,7 +341,8 @@ struct Voice {
     phase: f32,
     step: f32,
     gain: f32,
-    envelope: f32,
+    envelope: f64,
+    peaked: bool,
 }
 
 #[derive(Default)]
@@ -425,6 +441,7 @@ impl Engine {
                         .min(0.49),
                     gain: (f32::from(velocity) / 127.0).powf(1.4) * 0.18,
                     envelope: 0.0,
+                    peaked: false,
                 };
             }
             Play::Off(key) => {
@@ -452,8 +469,11 @@ impl Engine {
             self.piano.render(left, right);
         } else {
             left.fill(0.0);
-            let rise = 1000.0 / (self.sample_rate * f32::from(self.patch.attack));
-            let decay = (-6908.0 / (self.sample_rate * f32::from(self.patch.release))).exp();
+            let frames_per_ms = f64::from(self.sample_rate) / 1000.0;
+            let sustain = self.patch.sustain_level();
+            let rise = 1.0 / (frames_per_ms * f64::from(self.patch.attack));
+            let fall = (1.0 - sustain) / (frames_per_ms * f64::from(self.patch.decay));
+            let release = release_level(1.0 / (frames_per_ms * f64::from(self.patch.release)));
             for voice in self.voices.iter_mut().filter(|voice| voice.live) {
                 let held = voice.held || voice.sustained;
                 for sample in left.iter_mut() {
@@ -469,12 +489,19 @@ impl Engine {
                         Instrument::Saw => 2.0 * p - 1.0 - blep(p, voice.step),
                     };
                     voice.phase = (p + voice.step).fract();
-                    voice.envelope = if held {
-                        (voice.envelope + rise).min(1.0)
+                    voice.envelope = if !held {
+                        voice.envelope * release
+                    } else if !voice.peaked {
+                        let level = (voice.envelope + rise).min(1.0);
+                        voice.peaked = level == 1.0;
+                        level
+                    } else if voice.envelope < sustain {
+                        // A higher sustain setting on a held note ramps in without a click.
+                        (voice.envelope + rise).min(sustain)
                     } else {
-                        voice.envelope * decay
+                        (voice.envelope - fall).max(sustain)
                     };
-                    *sample += wave * voice.gain * voice.envelope;
+                    *sample += wave * voice.gain * voice.envelope as f32;
                 }
                 if !held && voice.envelope < 0.0005 {
                     voice.live = false;
@@ -523,6 +550,45 @@ fn blep(phase: f32, step: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn oscillator_envelope_attacks_decays_sustains_and_releases() {
+        let patch = Patch {
+            instrument: Instrument::Sine,
+            attack: 10,
+            decay: 20,
+            sustain: 40,
+            release: 100,
+            ..Patch::default()
+        };
+        let font = grand().unwrap();
+        let mut engine = Engine::new(&font, 48_000, 80, patch).unwrap();
+        let mut level_after = |message: Option<Play>, frames: usize| {
+            if let Some(message) = message {
+                engine.apply(message);
+            }
+            engine.render(&mut vec![0.0; frames], &mut vec![0.0; frames]);
+            engine.voices[0].envelope
+        };
+        assert!((level_after(Some(Play::On(60, 100)), 240) - 0.5).abs() < 0.001);
+        assert!((level_after(None, 240) - 1.0).abs() < 0.001);
+        assert!((level_after(None, 480) - 0.7).abs() < 0.001);
+        assert!((level_after(None, 480) - 0.4).abs() < 0.001);
+        level_after(Some(Play::Pedal(true)), 0);
+        assert!((level_after(Some(Play::Off(60)), 4800) - 0.4).abs() < 0.001);
+        assert!(
+            (level_after(Some(Play::Pedal(false)), 2400) - 0.4 * release_level(0.5)).abs() < 0.001
+        );
+        level_after(None, 4800);
+        assert!(!engine.voices[0].live);
+
+        // Letting go during attack releases from the current level, not from the peak.
+        engine.apply(Play::On(60, 100));
+        engine.render(&mut [0.0; 240], &mut [0.0; 240]);
+        engine.apply(Play::Off(60));
+        engine.render(&mut [0.0; 480], &mut [0.0; 480]);
+        assert!((engine.voices[0].envelope - 0.5 * release_level(0.1)).abs() < 0.001);
+    }
 
     #[test]
     fn bundled_piano_and_oscillators_render_audible_finite_samples() {
