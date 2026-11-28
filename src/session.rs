@@ -9,6 +9,7 @@ use crate::{
 };
 
 pub const PASS_SCORE: u8 = 80;
+pub const FEEDBACK_DURATION: Duration = Duration::from_millis(650);
 const COUNT_IN: i32 = 4;
 const GLIDE: Duration = Duration::from_millis(170);
 
@@ -37,12 +38,26 @@ pub struct Summary {
     pub passed: bool,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct WrongNote {
+    pub key: u8,
+    pub position: f64,
+    at: Instant,
+}
+
+impl WrongNote {
+    pub fn remaining(self, now: Instant) -> Duration {
+        FEEDBACK_DURATION.saturating_sub(now.saturating_duration_since(self.at))
+    }
+}
+
 pub struct Session {
     pub lesson: Lesson,
     first_beat: Option<Instant>,
     next: usize,
     hits: usize,
     extras: usize,
+    wrong_notes: Vec<WrongNote>,
     pending: BTreeSet<u8>,
     last_click: i32,
     finished: bool,
@@ -57,6 +72,7 @@ impl Session {
             next: 0,
             hits: 0,
             extras: 0,
+            wrong_notes: Vec::new(),
             pending: BTreeSet::new(),
             last_click: -COUNT_IN - 1,
             finished: false,
@@ -78,6 +94,7 @@ impl Session {
         self.next = 0;
         self.hits = 0;
         self.extras = 0;
+        self.wrong_notes.clear();
         self.pending.clear();
         self.last_click = -COUNT_IN - 1;
         self.finished = false;
@@ -129,6 +146,12 @@ impl Session {
     }
     pub fn hit_count(&self) -> usize {
         self.hits
+    }
+
+    pub fn wrong_notes(&self, now: Instant) -> impl Iterator<Item = &WrongNote> {
+        self.wrong_notes
+            .iter()
+            .filter(move |note| !note.remaining(now).is_zero())
     }
 
     pub fn position(&self, now: Instant) -> f64 {
@@ -190,8 +213,8 @@ impl Session {
         if self.first_beat.is_none() || self.finished {
             return Feedback::Ignore;
         }
-        if self.timed() {
-            let position = self.position_timed(now);
+        let position = self.timed().then(|| self.position_timed(now));
+        if let Some(position) = position {
             self.expire(position);
             if self.finished {
                 return Feedback::Ignore;
@@ -206,7 +229,15 @@ impl Session {
         }
         let step = self.expected().expect("an active step");
         if !step.pitches.iter().any(|pitch| pitch.midi == key) {
+            let position = position.unwrap_or(f64::from(step.tick)).max(0.0);
             self.extras += 1;
+            self.wrong_notes
+                .retain(|note| note.key != key && !note.remaining(now).is_zero());
+            self.wrong_notes.push(WrongNote {
+                key,
+                position,
+                at: now,
+            });
             return Feedback::Wrong;
         }
         let (tick, note_count) = (step.tick, step.pitches.len());
@@ -247,18 +278,14 @@ impl Session {
     pub fn summary(&self) -> Option<Summary> {
         self.finished.then(|| {
             let total = self.lesson.steps.len();
-            // A missed chord is an incomplete onset; extra attacks lower the timed score.
-            let score = if self.timed() {
-                (100 * self.hits / (total + self.extras)) as u8
-            } else {
-                100
-            };
+            // A missed chord is an incomplete onset; extra attacks lower accuracy at any pace.
+            let score = (100 * self.hits / (total + self.extras)) as u8;
             Summary {
                 matched: self.hits,
                 total,
                 mistakes: self.extras,
                 score,
-                passed: score >= PASS_SCORE,
+                passed: !self.timed() || score >= PASS_SCORE,
             }
         })
     }
@@ -270,22 +297,55 @@ mod tests {
     use crate::curriculum::{LESSON_COUNT, LESSONS_PER_WEEK};
 
     #[test]
-    fn beginner_waits_and_does_not_penalize_a_correction() {
+    fn beginner_mistakes_lower_accuracy_without_blocking_completion() {
         let mut s = Session::new(Lesson::new(0));
         let start = Instant::now();
-        assert_eq!(s.press(60, start), Feedback::Ignore);
-        s.start(start);
-        let much_later = start + Duration::from_secs(20);
-        assert_eq!(s.tick(much_later), None);
-        assert_eq!(s.processed(), 0);
-        assert_eq!(s.press(61, much_later), Feedback::Wrong);
-        while let Some(step) = s.expected() {
-            let key = step.pitches[0].midi;
-            assert_eq!(s.press(key, much_later), Feedback::Matched);
-            s.release(key);
+        assert_eq!(s.press(61, start), Feedback::Ignore);
+        for mistakes in [4, 0] {
+            s.start(start);
+            let much_later = start + Duration::from_secs(20);
+            assert_eq!(s.tick(much_later), None);
+            for _ in 0..mistakes {
+                assert_eq!(s.press(61, much_later), Feedback::Wrong);
+                s.release(61);
+            }
+            assert_eq!(s.processed(), 0);
+            assert!(s.summary().is_none());
+            while let Some(step) = s.expected() {
+                let key = step.pitches[0].midi;
+                assert_eq!(s.press(key, much_later), Feedback::Matched);
+                s.release(key);
+            }
+            let result = s.summary().unwrap();
+            assert_eq!(result.mistakes, mistakes);
+            assert_eq!(result.score, if mistakes == 0 { 100 } else { 66 });
+            assert!(result.passed);
         }
-        assert!(s.summary().unwrap().passed);
-        assert_eq!(s.summary().unwrap().mistakes, 1);
+    }
+
+    #[test]
+    fn wrong_note_markers_keep_their_pitch_and_position_until_they_expire() {
+        let mut s = Session::new(Lesson::new(0));
+        let now = Instant::now();
+        assert_eq!(s.press(61, now), Feedback::Ignore);
+        assert_eq!(s.wrong_notes(now).count(), 0);
+        s.start(now);
+        assert_eq!(s.press(60, now), Feedback::Matched);
+        let tick = f64::from(s.expected().unwrap().tick);
+        assert_eq!(s.press(61, now), Feedback::Wrong);
+        assert_eq!(s.press(65, now), Feedback::Wrong);
+        s.release(61);
+        s.release(65);
+        assert_eq!(s.press(62, now), Feedback::Matched);
+        assert_eq!(
+            s.wrong_notes(now)
+                .map(|note| (note.key, note.position))
+                .collect::<Vec<_>>(),
+            vec![(61, tick), (65, tick)]
+        );
+        assert_eq!(s.wrong_notes(now + FEEDBACK_DURATION).count(), 0);
+        s.reset();
+        assert_eq!(s.wrong_notes(now).count(), 0);
     }
 
     #[test]
@@ -317,9 +377,36 @@ mod tests {
         s.tick(late);
         assert_eq!(s.processed(), 1);
         assert_eq!(s.press(60, late), Feedback::EarlyOrLate);
+        assert_eq!(s.wrong_notes(late).count(), 0);
         s.tick(first + Duration::from_secs(90));
         assert!(!s.summary().unwrap().passed);
         assert_eq!(s.summary().unwrap().matched, 0);
+    }
+
+    #[test]
+    fn timed_score_counts_wrong_pitches_and_mistimed_attacks() {
+        let mut s = Session::new(Lesson::new(8 * LESSONS_PER_WEEK));
+        s.start(Instant::now());
+        let first = s.first_beat.unwrap();
+        assert_eq!(s.press(61, first), Feedback::Wrong);
+        assert_eq!(s.wrong_notes(first).next().unwrap().key, 61);
+        assert_eq!(s.press(60, first), Feedback::Matched);
+        s.release(60);
+        assert_eq!(s.press(60, first), Feedback::EarlyOrLate);
+        while let Some(step) = s.expected() {
+            let key = step.pitches[0].midi;
+            let at = first + Duration::from_secs_f64(f64::from(step.tick) * s.seconds_per_tick());
+            assert_eq!(s.press(key, at), Feedback::Matched);
+            s.release(key);
+        }
+        s.tick(first + Duration::from_secs(90));
+        let result = s.summary().unwrap();
+        assert_eq!(result.matched, result.total);
+        assert_eq!(result.mistakes, 2);
+        assert_eq!(
+            usize::from(result.score),
+            100 * result.total / (result.total + 2)
+        );
     }
 
     #[test]

@@ -5,7 +5,8 @@ MidiLearn is a Rust/GTK 4 app for learning piano with a MIDI keyboard on Linux. 
 ## Learn and play
 
 - **Learn:** Follow 26 weekly units with 156 exercises (48 Beginner, 54 Intermediate, and 54 Expert). Each unit includes right-hand, left-hand, and two-hand practice. Completing an exercise unlocks the next one, and completed exercises can always be replayed.
-- **Practice views:** Follow notes down to the piano, or switch to sheet music for sight-reading. Beginner exercises wait for the right notes. Intermediate and Expert exercises use a four-beat count-in, a metronome, and a fixed tempo; reach 80% accuracy to pass. Play chord notes together. Scoring checks when notes are struck, not how long they are held.
+- **Practice views:** Follow notes down to the piano, or switch to sheet music for sight-reading. In Sheet view, a translucent red note briefly shows the pitch you played when you hit a wrong key.
+- **Accuracy:** Finish an exercise to see your accuracy and mistakes. Wrong notes lower your score; play chord notes together. Beginner exercises wait for the right notes and unlock the next exercise regardless of accuracy. Intermediate and Expert exercises use a four-beat count-in, a metronome, and a fixed tempo; reach 80% accuracy to pass. The learning path shows your best accuracy for each completed exercise.
 - **Free Play:** Play any MIDI note with velocity and sustain-pedal support. Choose the grand piano or a sine, triangle, square, or sawtooth wave. Adjust brightness and, for the waves, attack and release.
 - **Settings:** Pick a MIDI input and audio output, adjust volume, or test your sound. Progress, device preferences, and display mode are saved locally.
 
