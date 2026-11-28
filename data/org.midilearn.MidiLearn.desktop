@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MidiLearn
+Comment=Learn and practice piano with a MIDI keyboard
+Exec=midilearn
+Icon=org.midilearn.MidiLearn
+Terminal=false
+Categories=AudioVideo;Audio;Music;
+Keywords=Piano;MIDI;Music;Synthesizer;Practice;Sheet music;
+StartupNotify=true

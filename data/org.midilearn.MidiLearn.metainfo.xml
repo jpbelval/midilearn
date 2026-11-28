@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.midilearn.MidiLearn</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>MidiLearn</name>
+  <summary>Learn and practice piano with a MIDI keyboard</summary>
+  <developer id="org.midilearn">
+    <name>MidiLearn contributors</name>
+  </developer>
+  <description>
+    <p>Practice piano through a 26-week learning path, with exercises for the right hand,
+      left hand, and both hands. Start at your own pace and progress to timed studies with a metronome.</p>
+    <p>Switch between falling notes and sheet music, or explore a grand piano and four synthesizer
+      waveforms in Free Play. Completed exercises can be replayed at any time.</p>
+  </description>
+  <launchable type="desktop-id">org.midilearn.MidiLearn.desktop</launchable>
+  <provides>
+    <binary>midilearn</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-11-28"/>
+  </releases>
+</component>

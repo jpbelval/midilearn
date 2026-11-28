@@ -1,0 +1,29 @@
+app-id: org.midilearn.MidiLearn
+runtime: org.gnome.Platform
+runtime-version: '49'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: midilearn
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  # Flatpak does not expose /dev/snd/seq separately; USB-MIDI uses ALSA's sequencer.
+  - --device=all
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/midilearn/cargo
+    CARGO_BUILD_JOBS: '2'
+modules:
+  - name: midilearn
+    buildsystem: simple
+    build-commands:
+      - make install PREFIX=/app CARGO_FLAGS='--locked --offline'
+    sources:
+      - type: dir
+        path: .
+        skip: [.git, .flatpak-builder, target, build-flatpak, flatpak-repo]
+      - packaging/cargo-sources.json

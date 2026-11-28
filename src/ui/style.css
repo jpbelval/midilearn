@@ -1,0 +1,171 @@
+@define-color ml_ink #1d332c;
+@define-color ml_muted #4d6459;
+@define-color ml_green #226746;
+@define-color ml_line #dce4d9;
+@define-color ml_paper #f6f7f1;
+@define-color ml_card #fffefa;
+
+window.midilearn { background-color: @ml_paper; color: @ml_ink; }
+.midilearn .app-header {
+    background: #fcfcf7;
+    color: @ml_ink;
+    border-bottom: 1px solid @ml_line;
+    min-height: 52px;
+    padding: 3px 12px;
+    box-shadow: none;
+}
+.midilearn .brand-mark {
+    border-radius: 9px;
+    background-color: #276c4d;
+    color: #f4fff2;
+    font-size: 19px;
+    font-weight: 800;
+    min-width: 34px;
+    min-height: 32px;
+}
+.midilearn .wordmark { font-size: 16px; font-weight: 800; }
+.midilearn .segmented {
+    background-color: #eaf0e7;
+    color: #345345;
+    padding: 3px;
+    border-radius: 12px;
+}
+.midilearn button.segment {
+    min-height: 26px;
+    padding: 3px 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 9px;
+    box-shadow: none;
+    color: inherit;
+    font-weight: 650;
+}
+.midilearn button.segment:hover { background: #dfeadd; color: @ml_ink; }
+.midilearn button.segment.selected {
+    background: #fffefa;
+    border-color: #dce4db;
+    color: #175d3e;
+    box-shadow: 0 1px 1px alpha(black, 0.08);
+}
+.midilearn button.primary, .midilearn button.secondary, .midilearn button.hero-cta,
+.midilearn button.device-pill, .midilearn button.icon-button {
+    border-radius: 10px;
+    padding: 5px 13px;
+    min-height: 25px;
+    font-weight: 650;
+    box-shadow: none;
+}
+.midilearn button.primary {
+    background: @ml_green;
+    border: 1px solid @ml_green;
+    color: #fff;
+}
+.midilearn button.primary:hover { background: #2a7c55; }
+.midilearn button.secondary, .midilearn button.device-pill, .midilearn button.icon-button {
+    background: @ml_card;
+    border: 1px solid #d5dfd3;
+    color: #2f5041;
+}
+.midilearn button.secondary:hover, .midilearn button.device-pill:hover, .midilearn button.icon-button:hover { background: #e9f2e6; }
+.midilearn button.device-pill { border-radius: 20px; font-size: 12px; }
+.midilearn button.device-pill.connected { background: #e6f3e6; border-color: #cbe2cf; color: #215f42; }
+.midilearn button.icon-button { padding: 4px 9px; }
+.midilearn button:disabled { opacity: 0.5; }
+.midilearn button:focus-visible { outline: 2px solid #4a9c76; outline-offset: 2px; }
+
+.midilearn .hero {
+    background: linear-gradient(110deg, #17382e, #214d3c 70%, #28634c);
+    border: 1px solid #255643;
+    border-radius: 21px;
+    padding: 18px 25px 19px;
+    color: #fbfff7;
+}
+.midilearn .hero-kicker, .midilearn .kicker {
+    color: #347758;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.7px;
+}
+.midilearn .hero-kicker { color: #ade0b8; }
+.midilearn .hero-title { font-size: 43px; font-weight: 800; letter-spacing: -1.5px; }
+.midilearn .hero-copy { color: #dcf0df; font-size: 15px; }
+.midilearn .hero-small { color: #b6d9c3; font-size: 11px; }
+.midilearn button.hero-cta {
+    min-height: 29px;
+    background: #b8edbd;
+    border: 1px solid #c1eec6;
+    color: #153f2d;
+}
+.midilearn button.hero-cta:hover { background: #d0f7cf; }
+.midilearn progressbar.hero-progress trough { min-height: 5px; background: #507762; border: none; border-radius: 6px; }
+.midilearn progressbar.hero-progress progress { min-height: 5px; min-width: 0; margin: 0; background: #b8edbd; border: none; border-radius: 6px; }
+.midilearn progressbar.lesson-progress trough { min-height: 6px; background: #dfe8dd; border: none; border-radius: 6px; }
+.midilearn progressbar.lesson-progress progress { min-height: 6px; min-width: 0; margin: 0; background: #4b966e; border: none; border-radius: 6px; }
+
+.midilearn .section-title { color: @ml_ink; font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
+.midilearn .page-title { color: @ml_ink; font-size: 34px; font-weight: 800; letter-spacing: -0.8px; }
+.midilearn .muted { color: @ml_muted; }
+.midilearn .muted-small { color: @ml_muted; font-size: 12px; }
+.midilearn .stage-count, .midilearn .pace-tag {
+    border-radius: 14px;
+    padding: 4px 10px;
+    background: #eaf0e7;
+    color: #3c6250;
+    font-size: 11px;
+    font-weight: 750;
+}
+.midilearn .week-card, .midilearn .card {
+    border: 1px solid @ml_line;
+    border-radius: 15px;
+    background: @ml_card;
+    padding: 13px 16px;
+}
+.midilearn .current-week { border-color: #b9d5c1; }
+.midilearn .week-title { font-size: 16px; font-weight: 800; }
+.midilearn .week-meta { color: @ml_muted; font-size: 11px; font-weight: 650; letter-spacing: 0.6px; }
+.midilearn .week-number {
+    color: #275d43;
+    background: #e8f2e6;
+    border-radius: 11px;
+    font-weight: 800;
+    font-size: 15px;
+    min-width: 42px;
+    min-height: 40px;
+}
+.midilearn .trail { margin-top: 11px; margin-left: 7px; padding-left: 8px; border-left: 2px solid #e1e9df; }
+.midilearn .lesson-row { padding: 6px 10px; border: 1px solid transparent; border-radius: 11px; min-height: 38px; }
+.midilearn .next-row { background: #ecf5eb; border-color: #d9e9d8; }
+.midilearn .lesson-name { font-weight: 750; }
+.midilearn .marker {
+    color: #4b6658;
+    background-color: #e8eee6;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 800;
+    min-width: 27px;
+    min-height: 27px;
+}
+.midilearn .marker-live { color: #f3fff5; background: #387e58; }
+
+.midilearn .instrument {
+    border: 1px solid #245044;
+    border-radius: 14px;
+    background-color: #19382f;
+}
+.midilearn .coach { color: @ml_ink; font-size: 15px; font-weight: 800; }
+.midilearn .hand-left, .midilearn .hand-right {
+    border-radius: 13px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 750;
+}
+.midilearn .hand-left { background: #e3edf8; color: #2e5686; }
+.midilearn .hand-right { background: #e2f0e3; color: #256345; }
+.midilearn .piano-toolbar { padding: 8px 10px; color: #e3f2e9; }
+.midilearn .piano-toolbar button.segment:hover { background-color: #335d4e; color: white; }
+.midilearn .piano-range { color: #e3f2e9; font-weight: 750; }
+.midilearn .live-note { font-size: 15px; font-weight: 800; color: #326b50; }
+.midilearn .field-name { color: @ml_ink; font-size: 13px; font-weight: 750; }
+.midilearn scale value { color: @ml_muted; font-size: 11px; min-width: 48px; }
+.midilearn scale trough highlight { background: #468b67; }
+.midilearn .notice { padding: 8px 16px; background: #fff2d4; color: #63440a; }

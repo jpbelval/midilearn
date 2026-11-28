@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="body" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#367f5c"/>
+      <stop offset="1" stop-color="#1a4c3a"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="9" width="118" height="116" rx="26" fill="#133c2c"/>
+  <rect x="5" y="3" width="118" height="116" rx="26" fill="url(#body)"/>
+  <path d="M18 41c30-21 62 18 89-9m-89 3c30-21 62 18 89-9m-89 3c30-21 62 18 89-9" fill="none" stroke="#95d7a9" stroke-opacity=".28" stroke-width="2"/>
+  <path d="M72 41.5V16l17 4v6l-12-3v17.7c0 4.5-4.2 7-8.7 7-3.4 0-5.6-1.4-5.6-3.7 0-4.1 5.8-5.4 9.3-4.2z" fill="#c7efc7"/>
+  <rect x="16" y="50" width="96" height="54" rx="9" fill="#153d31"/>
+  <g fill="#fcf8e8">
+    <rect x="21" y="55" width="15" height="43" rx="2.5"/>
+    <rect x="39" y="55" width="15" height="43" rx="2.5"/>
+    <rect x="57" y="55" width="15" height="43" rx="2.5" fill="#b8edbd"/>
+    <rect x="75" y="55" width="15" height="43" rx="2.5"/>
+    <rect x="93" y="55" width="15" height="43" rx="2.5"/>
+  </g>
+  <path d="M33 54h9v23a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2zm18 0h9v23a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2zm36 0h9v23a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2z" fill="#17332c"/>
+</svg>
