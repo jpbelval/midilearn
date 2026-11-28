@@ -1,8 +1,4 @@
-use std::{
-    cell::Cell,
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use std::{cell::Cell, rc::Rc, time::Instant};
 
 use gtk::prelude::*;
 
@@ -11,7 +7,7 @@ use crate::{
     draw,
     music::{BEAT, DisplayMode, Hand},
     notation,
-    session::{Feedback, PASS_SCORE, Phase},
+    session::{FEEDBACK_DURATION, Feedback, PASS_SCORE, Phase},
 };
 
 use super::{State, Ui, button, column, label, margin, row, set_label, wrapping};
@@ -297,16 +293,14 @@ impl Player {
 
         let recent = state
             .feedback
-            .filter(|(_, at)| now.saturating_duration_since(*at) < Duration::from_millis(650));
+            .filter(|(_, at)| now.saturating_duration_since(*at) < FEEDBACK_DURATION);
         let (message, detail) = match phase {
             Phase::Finished => {
                 let result = session.summary().unwrap();
-                let heading = if !result.passed {
-                    format!("Keep practicing  ·  {}% accuracy", result.score)
-                } else if timed {
-                    format!("Exercise complete  ·  {}% accuracy", result.score)
+                let heading = if result.passed {
+                    "Exercise complete"
                 } else {
-                    "Exercise complete".to_owned()
+                    "Keep practicing"
                 };
                 let detail = if timed {
                     format!(
@@ -321,9 +315,18 @@ impl Player {
                         }
                     )
                 } else {
-                    format!("You played all {} steps.", result.total)
+                    format!(
+                        "You played all {} steps  ·  {} wrong {}",
+                        result.total,
+                        result.mistakes,
+                        if result.mistakes == 1 {
+                            "note"
+                        } else {
+                            "notes"
+                        }
+                    )
                 };
-                (heading, detail)
+                (format!("{heading}  ·  {}% accuracy", result.score), detail)
             }
             Phase::Ready => (
                 if timed {
@@ -385,7 +388,10 @@ impl Player {
         set_label(&self.feedback, &message);
         set_label(&self.detail, &detail);
         let changed = self.drawn.replace(Some((phase, step))) != Some((phase, step));
-        let moving = session.moving(now);
+        // A fading Sheet marker also needs redraws while a self-paced exercise is waiting.
+        let moving = session.moving(now)
+            || (state.saved.view == DisplayMode::Sheet
+                && session.wrong_notes(now).next().is_some());
         if self.was_moving.replace(moving) || moving || changed {
             self.score.queue_draw();
         }

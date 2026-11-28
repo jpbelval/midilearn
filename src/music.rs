@@ -44,6 +44,16 @@ pub struct Pitch {
 }
 
 impl Pitch {
+    // MIDI supplies no spelling; use sharps unless the score has a written pitch to reuse.
+    pub fn from_midi(midi: u8) -> Self {
+        let midi = i16::from(midi);
+        let degree = NATURAL
+            .iter()
+            .rposition(|&natural| natural <= midi % 12)
+            .unwrap() as i16;
+        Self::spelled((midi / 12 - 1) * 7 + degree, midi)
+    }
+
     pub fn spelled(staff_step: i16, midi: i16) -> Self {
         let natural =
             12 + 12 * staff_step.div_euclid(7) + NATURAL[staff_step.rem_euclid(7) as usize];
@@ -69,10 +79,7 @@ impl Pitch {
 }
 
 pub fn midi_name(midi: u8) -> String {
-    let name = [
-        "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B",
-    ][(midi % 12) as usize];
-    format!("{name}{}", i16::from(midi) / 12 - 1)
+    Pitch::from_midi(midi).name()
 }
 
 pub fn black_key(midi: u8) -> bool {

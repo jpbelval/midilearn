@@ -33,7 +33,7 @@ Each week has two right-hand studies, two left-hand studies, and two with both h
 | 25 | Expert | Independent rhythms and changing roles | 96 BPM |
 | 26 | Expert | C-minor study with running notes, chords, and syncopation | 100 BPM |
 
-The sheet shows a moving position marker in timed exercises and advances a note or chord at a time in self-paced exercises. A correct timed onset includes every pitch in the note or chord within its timing window. Accuracy is the number of correct onsets divided by the number of expected onsets plus extra attacks. The app does not judge hand choice, phrasing, dynamics, or note length; listen and use the practice tip to work on those skills.
+The sheet shows a moving position marker in timed exercises and advances a note or chord at a time in self-paced exercises. A wrong pitch appears briefly in translucent red near the play position. A note or chord counts as one onset, and chords count only when all their pitches are played together. Accuracy is the number of matched onsets divided by the number of expected onsets plus extra attacks. Wrong pitches count as extra attacks; in timed exercises, out-of-window presses also count as extras, and missed onsets lower accuracy. The app does not judge hand choice, phrasing, dynamics, or note length; listen and use the practice tip to work on those skills.
 
 ## Sources and design
 

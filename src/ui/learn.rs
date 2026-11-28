@@ -190,26 +190,22 @@ fn week_card(
 
     let trail = column(5);
     trail.add_css_class("trail");
-    for i in 0..LESSONS_PER_WEEK {
-        trail.append(&lesson_row(
-            ui,
-            LessonInfo::get(index + i),
-            course.score(index + i),
-            next == Some(index + i),
-        ));
+    for i in index..index + LESSONS_PER_WEEK {
+        trail.append(&lesson_row(ui, LessonInfo::get(i), course, next == Some(i)));
     }
     expander.set_child(Some(&trail));
     expander
 }
 
-fn lesson_row(ui: &Rc<Ui>, info: LessonInfo, score: Option<u8>, is_next: bool) -> gtk::Box {
+fn lesson_row(ui: &Rc<Ui>, info: LessonInfo, course: &Progress, is_next: bool) -> gtk::Box {
+    let completed = course.completed(info.index);
     let line = row(12);
     line.add_css_class("lesson-row");
     if is_next {
         line.add_css_class("next-row");
     }
     let marker = label(
-        &if score.is_some() {
+        &if completed {
             "✓".into()
         } else {
             format!("{}", info.slot + 1)
@@ -218,7 +214,7 @@ fn lesson_row(ui: &Rc<Ui>, info: LessonInfo, score: Option<u8>, is_next: bool) -
     );
     marker.set_xalign(0.5);
     marker.set_valign(gtk::Align::Center);
-    if is_next || score.is_some() {
+    if is_next || completed {
         marker.add_css_class("marker-live");
     }
     line.append(&marker);
@@ -227,9 +223,13 @@ fn lesson_row(ui: &Rc<Ui>, info: LessonInfo, score: Option<u8>, is_next: bool) -
     contents.set_hexpand(true);
     contents.set_valign(gtk::Align::Center);
     contents.append(&label(info.title, "lesson-name"));
-    contents.append(&label(info.hands.label(), "muted-small"));
+    let details = match course.score(info.index) {
+        Some(score) => format!("{}  ·  Best accuracy: {score}%", info.hands.label()),
+        None => info.hands.label().into(),
+    };
+    contents.append(&wrapping(&details, "muted-small"));
     line.append(&contents);
-    if is_next || score.is_some() {
+    if is_next || completed {
         let launch = button(
             if is_next { "Start" } else { "Replay" },
             if is_next { "primary" } else { "secondary" },
@@ -240,13 +240,6 @@ fn lesson_row(ui: &Rc<Ui>, info: LessonInfo, score: Option<u8>, is_next: bool) -
             if is_next { "Start" } else { "Replay" },
             info.title
         ))]);
-        if let Some(score) = score {
-            launch.set_tooltip_text(Some(&if info.stage.timed() {
-                format!("Best accuracy: {score}%")
-            } else {
-                "Completed".into()
-            }));
-        }
         ui.click(&launch, move |ui| ui.open_lesson(info.index));
         line.append(&launch);
     } else {
