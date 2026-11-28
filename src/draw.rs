@@ -3,6 +3,7 @@ use std::time::Instant;
 use gtk::cairo::{Context, FontSlant, FontWeight, LinearGradient};
 
 use crate::{
+    audio::{Patch, release_level},
     midi::Keys,
     music::{BEAT, Hand, Keyboard, black_key, midi_name},
     session::Session,
@@ -41,6 +42,78 @@ pub fn text(cr: &Context, value: &str, x: f64, baseline: f64, size: f64, center:
     };
     cr.move_to(x - dx, baseline);
     let _ = cr.show_text(value);
+}
+
+pub fn envelope(cr: &Context, w: f64, h: f64, patch: Patch) {
+    let pad = 14.0;
+    let top = 12.0;
+    let bottom = h - 25.0;
+    if w <= 2.0 * pad || bottom <= top {
+        return;
+    }
+
+    rect(cr, 0.0, 0.0, w, h, 10.0);
+    ink(cr, (0.10, 0.22, 0.18));
+    let _ = cr.fill();
+
+    // Show an example note with a 300 ms hold after the decay phase.
+    let attack = f64::from(patch.attack);
+    let decay_end = attack + f64::from(patch.decay);
+    let note_off = decay_end + 300.0;
+    let end = note_off + f64::from(patch.release);
+    let x = |ms: f64| pad + ms / end * (w - 2.0 * pad);
+    let y = |level: f64| bottom - level * (bottom - top);
+
+    wash(cr, MINT, 0.20);
+    cr.set_line_width(1.0);
+    for level in [0.0, 0.25, 0.5, 0.75, 1.0] {
+        cr.move_to(x(0.0), y(level));
+        cr.line_to(x(end), y(level));
+    }
+    let _ = cr.stroke();
+    cr.set_dash(&[3.0, 3.0], 0.0);
+    cr.move_to(x(note_off), top);
+    cr.line_to(x(note_off), bottom);
+    let _ = cr.stroke();
+    cr.set_dash(&[], 0.0);
+
+    let sustain = patch.sustain_level();
+    cr.move_to(x(0.0), y(0.0));
+    cr.line_to(x(attack), y(1.0));
+    cr.line_to(x(decay_end), y(sustain));
+    cr.line_to(x(note_off), y(sustain));
+    for i in 1..=48 {
+        let t = f64::from(i) / 48.0;
+        cr.line_to(
+            x(note_off + t * (end - note_off)),
+            y(sustain * release_level(t)),
+        );
+    }
+    let curve = cr.copy_path();
+    cr.line_to(x(end), y(0.0));
+    cr.close_path();
+    wash(cr, MINT, 0.16);
+    let _ = cr.fill();
+    ink(cr, MINT);
+    cr.set_line_width(2.0);
+    if let Ok(curve) = curve {
+        cr.append_path(&curve);
+        let _ = cr.stroke();
+    }
+    for (ms, level) in [(attack, 1.0), (decay_end, sustain), (note_off, sustain)] {
+        cr.arc(x(ms), y(level), 2.5, 0.0, std::f64::consts::TAU);
+        let _ = cr.fill();
+    }
+    ink(cr, (0.79, 0.90, 0.83));
+    text(cr, "Note on", pad, h - 8.0, 11.0, false);
+    text(
+        cr,
+        "Note off",
+        x(note_off).max(pad + 74.0).min(w - 32.0),
+        h - 8.0,
+        11.0,
+        true,
+    );
 }
 
 #[derive(Clone, Copy)]

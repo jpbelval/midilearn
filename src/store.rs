@@ -183,14 +183,39 @@ mod tests {
             output: Some("test-output".into()),
             ..Saved::default()
         };
+        data.synth.decay = 420;
+        data.synth.sustain = 55;
         assert!(data.progress.record(0, 72));
         store.save(&data).unwrap();
         let read = store.load().unwrap();
         assert_eq!(read.view, DisplayMode::Sheet);
         assert_eq!(read.output.as_deref(), Some("test-output"));
+        assert_eq!(read.synth.decay, 420);
+        assert_eq!(read.synth.sustain, 55);
         assert_eq!(read.progress.next(), Some(1));
         assert_eq!(read.progress.score(0), Some(72));
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn legacy_synth_settings_get_envelope_defaults() {
+        let saved: Saved = serde_json::from_str(
+            r#"{"synth":{"instrument":"Sine","tone":80,"attack":20,"release":200}}"#,
+        )
+        .unwrap();
+        assert_eq!(saved.synth.attack, 20);
+        assert_eq!(saved.synth.release, 200);
+        assert_eq!(saved.synth.decay, Patch::default().decay);
+        assert_eq!(saved.synth.sustain, Patch::default().sustain);
+
+        let mut patch = Patch {
+            decay: 0,
+            sustain: 120,
+            ..Patch::default()
+        };
+        patch.normalize();
+        assert_eq!(patch.decay, 5);
+        assert_eq!(patch.sustain, 100);
     }
 
     #[test]
